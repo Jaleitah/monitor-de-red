@@ -1,0 +1,23 @@
+{
+  "puerto": 7321,
+  "vigilancia": {
+    "destinos": ["1.1.1.1", "8.8.8.8", "9.9.9.9"],
+    "cadaSegundos": 5,
+    "latenciaAltaMs": 100,
+    "perdidaAltaPorcentaje": 5,
+    "avisos": true,
+    "evitarSuspension": false
+  },
+  "servidores": [
+    {
+      "nombre": "Cloudflare",
+      "urlDescarga": "https://speed.cloudflare.com/__down?bytes=50000000",
+      "urlSubida": "https://speed.cloudflare.com/__up"
+    },
+    {
+      "nombre": "Clouvider Atlanta",
+      "urlDescarga": "https://atl.speedtest.clouvider.net/backend/garbage.php?ckSize=100",
+      "urlSubida": "https://atl.speedtest.clouvider.net/backend/empty.php"
+    }
+  ]
+}

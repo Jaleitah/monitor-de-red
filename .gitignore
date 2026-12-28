@@ -1,0 +1,7 @@
+# Datos de cada equipo: redes, direcciones físicas, incidentes y mediciones
+datos/
+historial.jsonl
+errores.log
+
+# Se genera con compilar.bat
+*.exe
