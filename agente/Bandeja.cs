@@ -47,10 +47,11 @@ class Bandeja : ApplicationContext
 
     void Show(string kind, string origin, TimeSpan length, bool closed, bool truncated)
     {
-        string name = kind == "caida" ? "Caída de internet" : kind == "latencia" ? "Latencia alta" : "Pérdida de datos";
+        string name = kind == "caida" ? "Caída de internet" : kind == "latencia" ? "Latencia alta" : kind == "dns" ? "Fallo de DNS" : "Pérdida de datos";
         string who = origin == "proveedor" ? "El router responde: apunta al proveedor."
             : origin == "local" ? "El fallo parece estar en la red local (router, WiFi o cableado)."
             : origin == "equipo" ? "Este equipo se ha quedado sin red."
+            : origin == "dns" ? "Hay conexión, pero el servidor DNS no responde y las páginas no abrirán."
             : "No se puede saber si es el proveedor o la red local.";
         icon.Icon = closed ? ok : kind == "caida" ? down : slow;
         icon.Text = "Monitor de red: " + (closed ? "vigilando" : name.ToLowerInvariant());

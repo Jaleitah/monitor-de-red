@@ -8,7 +8,8 @@ class Muestra
     public DateTime Time;
     public bool Link;            // el equipo tiene una red con salida
     public double? Gateway;      // ping al router
-    public double? Arp;          // respuesta del router por ARP, solo se prueba si no contesta al ping
+    public double? Arp;          // respuesta del router por ARP, solo se prueba si hace falta para saber la causa
+    public bool? Dns;            // algún servidor DNS del equipo resuelve; null si no se probó en esta ronda
     public double?[] Targets;    // ping a cada destino
     public double? Tcp;          // conexión web, solo se prueba si ningún destino responde al ping
 
@@ -17,13 +18,15 @@ class Muestra
 
 class Incidente
 {
-    public string Kind;          // caida, latencia, perdida
-    public string Origin;        // proveedor, local, equipo, desconocido
+    public string Kind;          // caida, latencia, perdida, dns
+    public string Origin;        // proveedor, local, equipo, desconocido, dns
     public DateTime Start, End;
     public double? WorstMs;
     public double WorstLoss;
     public bool Truncated;       // la vigilancia se interrumpió antes de ver el final
     public string Network;
+    public string Detail;        // servidores DNS que fallaron
+    public object Route, Normal; // ruta hacia internet durante el incidente y en condiciones normales
 
     internal readonly Dictionary<string, int> Votes = new Dictionary<string, int>();
     internal void Vote(string origin)
@@ -46,10 +49,14 @@ class Detector
     readonly List<Muestra> failing = new List<Muestra>();
     int okStreak;
     DateTime firstOk;
-    bool gatewayAnswers, arpAnswers, pingWorks;
+    bool gatewayAnswers, arpAnswers, pingWorks, dnsWorks;
+    int dnsOk, dnsBad;
+    DateTime firstDnsOk, firstDnsBad;
 
     public Incidente Open { get; private set; }
     public bool GatewayAnswers { get { return gatewayAnswers; } }
+    public bool ArpAnswers { get { return arpAnswers; } }
+    public bool DnsTrouble { get { return dnsBad > 0; } }
     public Action<Incidente> Opened = i => { }, Closed = i => { };
 
     public Detector(double highMs, double highLoss)
@@ -84,13 +91,35 @@ class Detector
             if (Open != null) Close(failing[0].Time, false);
             Open = new Incidente { Kind = "caida", Start = failing[0].Time, WorstLoss = 100 };
             foreach (var f in failing) Open.Vote(OutageOrigin(f));
+            dnsOk = dnsBad = 0;
             Opened(Open);
             return;
         }
 
         window.Add(m);
         if (window.Count > LossWindow) window.RemoveAt(0);
-        Degradation(m);
+        if (!fail && m.Dns != null) Names(m);
+        if (Open == null || Open.Kind != "dns") Degradation(m);
+    }
+
+    // Hay conexión pero los nombres no se resuelven: para quien navega es como no tener internet.
+    void Names(Muestra m)
+    {
+        if (m.Dns.Value)
+        {
+            dnsWorks = true;
+            if (dnsOk++ == 0) firstDnsOk = m.Time;
+            if (Open == null || Open.Kind != "dns") dnsBad = 0;
+            else if (dnsOk >= 2) { dnsBad = 0; Close(firstDnsOk, false); }
+            return;
+        }
+        dnsOk = 0;
+        if (dnsBad++ == 0) firstDnsBad = m.Time;
+        // Si nunca ha contestado en esta red, su silencio no indica una avería.
+        if (!dnsWorks || dnsBad < 2 || (Open != null && Open.Kind == "dns")) return;
+        if (Open != null) Close(firstDnsBad, false);
+        Open = new Incidente { Kind = "dns", Origin = "dns", Start = firstDnsBad };
+        Opened(Open);
     }
 
     // Cierra lo que esté abierto cuando se interrumpe la vigilancia (suspensión, cambio de red, salida).
@@ -99,8 +128,8 @@ class Detector
         if (Open != null) Close(last, true);
         window.Clear();
         failing.Clear();
-        okStreak = 0;
-        if (newNetwork) gatewayAnswers = arpAnswers = pingWorks = false;
+        okStreak = dnsOk = dnsBad = 0;
+        if (newNetwork) gatewayAnswers = arpAnswers = pingWorks = dnsWorks = false;
     }
 
     string OutageOrigin(Muestra m)

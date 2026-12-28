@@ -162,12 +162,23 @@ static class Programa
             case "/api/monitor": SendJson(c, 200, monitor.Now()); break;
             case "/api/registro":
                 int hours;
+                if (q["mes"] != null) { SendJson(c, 200, monitor.QueryMonth(q["red"], q["mes"])); break; }
                 if (!int.TryParse(q["horas"], out hours)) hours = 24;
                 SendJson(c, 200, monitor.Query(q["red"], hours));
                 break;
             case "/api/nombrar":
                 if (c.Request.HttpMethod != "POST") { SendJson(c, 405, new { error = "Método no admitido." }); break; }
                 monitor.Rename(q["red"], q["nombre"]);
+                SendJson(c, 200, new { ok = true });
+                break;
+            case "/api/nota":
+                if (c.Request.HttpMethod != "POST") { SendJson(c, 405, new { error = "Método no admitido." }); break; }
+                monitor.Annotate(q["id"], Body<Monitor.Nota>(c));
+                SendJson(c, 200, new { ok = true });
+                break;
+            case "/api/contrato":
+                if (c.Request.HttpMethod != "POST") { SendJson(c, 405, new { error = "Método no admitido." }); break; }
+                monitor.SetContract(q["red"], Body<Monitor.Contrato>(c));
                 SendJson(c, 200, new { ok = true });
                 break;
             case "/api/escanear": SendJson(c, 200, Red.ScanWifi()); break;
@@ -179,6 +190,22 @@ static class Programa
                 break;
             default: SendJson(c, 404, new { error = "No existe." }); break;
         }
+    }
+
+    static T Body<T>(HttpListenerContext c) where T : class
+    {
+        if (c.Request.ContentLength64 < 0 || c.Request.ContentLength64 > 32768) throw new UserError("El texto es demasiado largo.");
+        try
+        {
+            using (var reader = new StreamReader(c.Request.InputStream, Encoding.UTF8))
+            {
+                var data = new JavaScriptSerializer().Deserialize<T>(reader.ReadToEnd());
+                if (data != null) return data;
+            }
+        }
+        catch (ArgumentException) { }
+        catch (InvalidOperationException) { }
+        throw new UserError("Los datos enviados no son válidos.");
     }
 
     // Envía un objeto JSON por línea. Si el navegador se va, "stopping" pasa a ser verdadero.

@@ -197,6 +197,7 @@ static class Red
 
     // Pregunta a un equipo de la red local por su dirección física. Contesta aunque tenga el ping bloqueado,
     // porque sin esa respuesta nadie podría enviarle datos. Si no contesta, tarda unos 3 segundos en darse por vencido.
+    // Windows olvida la dirección mientras pregunta y pierde lo que se envíe a la vez: no usar junto a un ping.
     public static double? Arp(IPAddress ip, out string mac)
     {
         var bytes = new byte[6];
@@ -243,7 +244,66 @@ static class Red
         return new { host = host, ip = ip.ToString(), samples = samples, arp = arp };
     }
 
+    // Equipos por los que pasan los datos hasta el destino. Se piden todos los saltos a la vez para tener
+    // la foto del momento: uno por uno, el corte podría terminar antes que la medida.
+    public static object Trace(IPAddress target)
+    {
+        const int Max = 20;
+        var address = new string[Max];
+        var times = new double?[Max];
+        var final = new bool[Max];
+        var tasks = Enumerable.Range(0, Max).Select(i => System.Threading.Tasks.Task.Factory.StartNew(() =>
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    using (var p = new Ping())
+                    {
+                        var watch = Stopwatch.StartNew();
+                        var reply = p.Send(target, 1500, new byte[32], new PingOptions(i + 1, true));
+                        double ms = watch.Elapsed.TotalMilliseconds;
+                        if (reply.Status != IPStatus.Success && reply.Status != IPStatus.TtlExpired) continue;
+                        address[i] = reply.Address.ToString();
+                        times[i] = times[i] == null ? ms : Math.Min(times[i].Value, ms);
+                        final[i] = reply.Status == IPStatus.Success;
+                    }
+                }
+                catch (PingException) { }
+            }
+        }, System.Threading.Tasks.TaskCreationOptions.LongRunning)).ToArray();
+        System.Threading.Tasks.Task.WaitAll(tasks);
+
+        int end = Array.IndexOf(final, true);
+        bool reached = end >= 0;
+        if (!reached) end = Array.FindLastIndex(address, a => a != null);
+        return new
+        {
+            hora = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds,
+            destino = target.ToString(), llega = reached,
+            saltos = Enumerable.Range(0, end + 1).Select(i => new { n = i + 1, ip = address[i], ms = times[i] == null ? (double?)null : Math.Round(times[i].Value) }).ToArray()
+        };
+    }
+
     // ---------- DNS ----------
+
+    public static IPAddress[] DnsServers()
+    {
+        var nic = ActiveNic();
+        return nic == null ? new IPAddress[0] : nic.GetIPProperties().DnsAddresses.Where(d => !d.IsIPv6SiteLocal).Take(3).ToArray();
+    }
+
+    // Pregunta directamente a los servidores, porque Windows contesta de memoria lo que ya conoce.
+    // Basta con que uno resuelva; el segundo nombre evita culpar al DNS si falla un solo dominio.
+    public static bool Resolves(IPAddress[] servers)
+    {
+        return new[] { "www.google.com", "www.microsoft.com" }.Any(name =>
+        {
+            var tasks = servers.Select(s => System.Threading.Tasks.Task.Run(() => DnsQuery(s, name, 1500) != null)).ToArray();
+            System.Threading.Tasks.Task.WaitAll(tasks);
+            return tasks.Any(t => t.Result);
+        });
+    }
 
     public static object DnsCheck(IEnumerable<string> servers)
     {
