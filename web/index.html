@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clave" content="{{CLAVE}}">
+<title>Monitor de red</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b64be'/%3E%3Cpath d='M5 17h5l4-9 5 16 3-7h5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<svg class="simbolos" aria-hidden="true">
+  <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M3 12.5h4l3-7 4 13 2.5-6H21"/></symbol>
+  <symbol id="i-diagnostico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.8 10.7l2 2 3.5-4"/></symbol>
+  <symbol id="i-velocidad" viewBox="0 0 24 24"><path d="M4.6 18a9 9 0 1 1 14.8 0M12 14l4-5"/><circle cx="12" cy="14" r="1.2"/></symbol>
+  <symbol id="i-ping" viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></symbol>
+  <symbol id="i-equipo" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M8.5 20h7M12 16v4"/></symbol>
+  <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 19.500h14"/></symbol>
+  <symbol id="i-imprimir" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4.500V9h15v8H17M7 14h10v6H7z"/></symbol>
+  <symbol id="i-editar" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol>
+</svg>
+
+<aside class="lateral">
+  <div class="marca-app">
+    <span class="logo"><svg class="icono"><use href="#i-pulso"/></svg></span>
+    <strong>Monitor de red</strong>
+  </div>
+  <nav aria-label="Secciones">
+    <a href="#/vigilancia"><svg class="icono"><use href="#i-pulso"/></svg><span>Vigilancia</span></a>
+    <a href="#/diagnostico"><svg class="icono"><use href="#i-diagnostico"/></svg><span>Diagnóstico</span></a>
+    <a href="#/velocidad"><svg class="icono"><use href="#i-velocidad"/></svg><span>Velocidad</span></a>
+    <a href="#/ping"><svg class="icono"><use href="#i-ping"/></svg><span>Ping</span></a>
+    <a href="#/equipo"><svg class="icono"><use href="#i-equipo"/></svg><span>Equipo</span></a>
+  </nav>
+  <div class="mini">
+    <span class="luz"></span>
+    <div><strong id="mini-titulo">Conectando…</strong><span id="mini-dato"></span></div>
+  </div>
+</aside>
+
+<main>
+  <p id="aviso-agente" class="error" role="alert" hidden></p>
+
+  <section class="vista" id="vigilancia" data-vista="vigilancia" aria-labelledby="t-vigilancia">
+    <div class="solo-informe">
+      <h1>Informe de disponibilidad de internet</h1>
+      <p id="informe-datos"></p>
+    </div>
+    <div class="titular no-informe">
+      <h1 id="t-vigilancia">Vigilancia</h1>
+      <div class="acciones">
+        <button id="exportar"><svg class="icono"><use href="#i-descargar"/></svg>Exportar a Excel</button>
+        <button id="informe" class="principal"><svg class="icono"><use href="#i-imprimir"/></svg>Imprimir informe</button>
+      </div>
+    </div>
+
+    <div class="panel situacion no-informe">
+      <div class="vivo">
+        <span class="luz"></span>
+        <div><h2 id="estado-titulo" aria-live="polite">Conectando…</h2><p id="estado-detalle" class="nota"></p></div>
+      </div>
+      <dl class="datos" id="estado-datos"></dl>
+    </div>
+    <p id="error-monitor" class="error" role="alert" hidden></p>
+
+    <div class="controles no-informe">
+      <div class="campo"><label for="red">Red</label>
+        <div class="junto"><select id="red"></select><button id="renombrar"><svg class="icono"><use href="#i-editar"/></svg>Cambiar nombre</button></div>
+      </div>
+      <div class="campo"><label for="periodo">Periodo</label>
+        <select id="periodo">
+          <option value="1">Última hora</option>
+          <option value="24">Últimas 24 horas</option>
+          <option value="168">Últimos 7 días</option>
+          <option value="720">Últimos 30 días</option>
+          <option value="2160">Últimos 90 días</option>
+        </select>
+      </div>
+    </div>
+    <p id="error-accion" class="error" role="alert" hidden></p>
+
+    <dl class="indicadores" id="resumen-monitor"></dl>
+    <p id="notas-monitor" class="lectura"></p>
+
+    <div class="panel">
+      <h2>Latencia hacia internet <span class="unidad">ms</span></h2>
+      <div class="grafica" id="graf-monitor"></div>
+      <ul class="leyenda">
+        <li><span class="marca" style="background:var(--mal)"></span>Caída del proveedor o sin determinar</li>
+        <li><span class="marca" style="background:var(--aviso)"></span>Latencia alta o pérdida</li>
+        <li><span class="marca" style="background:var(--tinta2)"></span>Corte de la red local o del equipo</li>
+        <li><span class="guion"></span>Límite de latencia</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Incidentes</h2>
+      <p id="sin-incidentes" class="nota"></p>
+      <div id="tabla-incidentes" class="desliza" hidden>
+        <table><thead><tr><th>Inicio</th><th>Duración</th><th>Tipo</th><th>Causa probable</th><th class="num">Peor latencia</th><th class="num">Pérdida máxima</th></tr></thead><tbody></tbody></table>
+      </div>
+      <button id="ver-todos" class="no-informe" hidden></button>
+    </div>
+    <p id="criterio" class="nota"></p>
+  </section>
+
+  <section class="vista" data-vista="diagnostico" aria-labelledby="t-diagnostico" hidden>
+    <div class="titular">
+      <h1 id="t-diagnostico">Diagnóstico</h1>
+      <div class="acciones">
+        <label class="casilla"><input type="checkbox" id="con-velocidad"> Incluir velocidad</label>
+        <button id="diagnosticar" class="principal">Diagnosticar mi red</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Recorrido de la conexión</h2>
+      <ol id="ruta" class="ruta">
+        <li data-paso="equipo"><span class="nodo"></span><strong>Este equipo</strong><span class="dato">Leyendo…</span><span class="estado"></span></li>
+        <li data-paso="router"><span class="nodo"></span><strong>Router</strong><span class="dato">—</span><span class="estado"></span></li>
+        <li data-paso="internet"><span class="nodo"></span><strong>Internet</strong><span class="dato">—</span><span class="estado"></span></li>
+        <li data-paso="dns"><span class="nodo"></span><strong>DNS</strong><span class="dato">—</span><span class="estado"></span></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <div id="veredicto" class="veredicto" aria-live="polite"><p class="nota">Comprueba cada tramo, del equipo al DNS, y explica dónde está el problema. Tarda unos segundos.</p></div>
+    </div>
+  </section>
+
+  <section class="vista" data-vista="velocidad" aria-labelledby="t-velocidad" hidden>
+    <div class="titular">
+      <h1 id="t-velocidad">Velocidad</h1>
+      <div class="acciones">
+        <label for="contratada">Velocidad contratada (Mbps)</label>
+        <input id="contratada" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="Ej. 900">
+        <button id="velocidad" class="principal">Medir velocidad</button>
+      </div>
+    </div>
+    <p class="nota" id="nota-velocidad">Dura unos 25 segundos y mide contra {{SERVIDOR}}. <span id="gasto"></span></p>
+    <p id="aviso-servidor" class="lectura" role="status"></p>
+    <p id="error-velocidad" class="error" role="alert" hidden></p>
+    <div class="dos">
+      <div class="panel"><h2>Descarga</h2><p class="cifra" id="cifra-down">—</p><div class="grafica baja" id="graf-down"></div></div>
+      <div class="panel"><h2>Subida</h2><p class="cifra" id="cifra-up">—</p><div class="grafica baja" id="graf-up"></div></div>
+    </div>
+    <dl class="indicadores seis" id="datos-velocidad"></dl>
+    <p id="limite" class="lectura"></p>
+    <p id="saturacion" class="lectura"></p>
+
+    <div class="panel">
+      <div class="cabecera">
+        <h2>Historial</h2>
+        <button id="borrar-historial" hidden>Borrar historial</button>
+      </div>
+      <p id="historial-vacio" class="nota">Cada test que hagas se guardará aquí con la red que usabas.</p>
+      <p id="error-historial" class="error" role="alert" hidden></p>
+      <div id="historial" hidden>
+        <h3>Mediana por red</h3>
+        <div class="desliza"><table id="por-red"><thead><tr><th>Red</th><th>Tests</th><th>Descarga</th><th>Subida</th><th>Ping en reposo</th></tr></thead><tbody></tbody></table></div>
+        <h3 class="separado">Últimos tests</h3>
+        <div class="desliza"><table id="tests"><thead><tr><th>Fecha</th><th>Red</th><th>Señal</th><th>Descarga</th><th>Subida</th><th>Ping</th><th>Con carga</th><th>Servidor</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vista" data-vista="ping" aria-labelledby="t-ping" hidden>
+    <div class="titular">
+      <h1 id="t-ping">Ping en vivo</h1>
+      <form id="form-ping" class="acciones">
+        <label for="destino">Destino</label>
+        <input id="destino" list="destinos" value="1.1.1.1" autocomplete="off" spellcheck="false" required>
+        <datalist id="destinos"></datalist>
+        <button id="ping" class="principal">Iniciar</button>
+      </form>
+    </div>
+    <p id="error-ping" class="error" role="alert" hidden></p>
+    <dl class="indicadores cinco" id="datos-ping"></dl>
+    <div class="panel">
+      <h2>Tiempo de respuesta <span class="unidad">ms</span></h2>
+      <div class="grafica" id="graf-ping"></div>
+      <details id="tabla-ping" hidden><summary>Ver las últimas respuestas</summary><table><thead><tr><th>Hora</th><th>Respuesta</th></tr></thead><tbody></tbody></table></details>
+    </div>
+  </section>
+
+  <section class="vista" data-vista="equipo" aria-labelledby="t-equipo" hidden>
+    <div class="titular"><h1 id="t-equipo">Adaptadores de este equipo</h1></div>
+    <div id="adaptadores" class="dos"></div>
+  </section>
+</main>
+
+<dialog id="dialogo" aria-labelledby="dialogo-titulo">
+  <form method="dialog">
+    <h2 id="dialogo-titulo"></h2>
+    <p id="dialogo-texto" class="nota"></p>
+    <input id="dialogo-valor" maxlength="60" autocomplete="off" aria-labelledby="dialogo-titulo">
+    <div class="acciones">
+      <button type="button" id="dialogo-cancelar">Cancelar</button>
+      <button id="dialogo-aceptar" class="principal" value="si"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
