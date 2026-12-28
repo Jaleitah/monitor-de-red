@@ -4,6 +4,9 @@ Aplicación para Windows que vigila tu conexión a internet sin parar, registra 
 
 - Panel con disponibilidad, gráfica de latencia e incidentes, hasta 90 días.
 - Avisos de Windows cuando empieza y termina un problema.
+- Detección de fallos de DNS: hay conexión, pero las páginas no abren.
+- Reporte mensual que compara la disponibilidad medida con la prometida en el contrato.
+- Ruta hasta internet guardada en cada incidente, y notas con el ticket y la respuesta del proveedor.
 - Informe para imprimir o guardar en PDF, y exportación a Excel.
 - Diagnóstico de la conexión, test de velocidad y ping en vivo.
 

@@ -16,6 +16,15 @@ No necesita instalación ni permisos de administrador. `config.json` y la carpet
 
 Cada red se guarda por separado, según el router. Si llevas el portátil a casa, sus datos no se mezclan.
 
+## Reporte mensual para el proveedor
+
+1. En **Datos del contrato**, escribe el proveedor y la disponibilidad que promete, por ejemplo 99,5 %.
+2. En **Periodo**, elige el mes. El panel dice si se cumplió y cuánto tiempo sin servicio se permitía.
+3. En cada incidente, **Detalle** muestra hasta dónde llegaba la conexión y permite anotar el ticket, el contacto y la respuesta.
+4. Pulsa **Imprimir informe** para guardarlo en PDF, o **Exportar a Excel**.
+
+El límite se calcula sobre el mes completo y solo cuenta las caídas atribuidas al proveedor.
+
 ## Ajustes de vigilancia (`config.json`)
 
 - `destinos`: direcciones IP que se comprueban.
@@ -27,7 +36,7 @@ Los cambios se aplican al volver a abrir la aplicación.
 
 ## Archivos
 
-- `datos/`: lo registrado. Haz copia de esta carpeta para conservarlo.
+- `datos/`: lo registrado. Haz copia de esta carpeta para conservarlo. Incluye tus notas (`notas.json`) y los datos del contrato (`contratos.json`).
 - `agente/`: programa en C#. Tras cambiarlo, ejecuta `compilar.bat`.
 - `pruebas/probar.bat`: comprueba el detector con cortes simulados.
 - `web/`: la interfaz.
@@ -51,6 +60,8 @@ Para usar el tuyo, instala LibreSpeed en un VPS y ponlo el primero de la lista:
 
 - Los cortes de menos de unos 5 segundos pueden no registrarse.
 - Si el router tiene el ping bloqueado, la aplicación comprueba que sigue encendido por ARP. Así distingue también en esas redes una caída del proveedor de un corte local; la pérdida de datos sí queda «Sin determinar».
+- Un fallo de DNS se registra cuando hay conexión pero ningún servidor DNS del equipo resuelve nombres. No resta disponibilidad. Solo se detecta si el DNS ya había funcionado desde que se abrió la aplicación en esa red.
+- La ruta se mide al detectar una caída, latencia alta o pérdida, y se compara con la de un momento sin problemas. Muchos equipos no contestan a esa prueba aunque funcionen.
 - La causa es una deducción: si el router responde y ningún destino lo hace, apunta al proveedor. Un fallo del propio router o de su módem puede confundirse.
 - Mientras se hace un test de velocidad, la vigilancia se detiene.
 - La subida se contrasta con lo que envía de verdad el adaptador, porque Windows acepta datos que aún no han salido.
