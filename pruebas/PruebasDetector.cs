@@ -28,6 +28,8 @@ static class PruebasDetector
     // Router con el ping bloqueado que contesta por ARP.
     static Muestra A(double? arp, params double?[] targets) { return new Muestra { Link = true, Arp = arp, Targets = targets }; }
 
+    static Muestra N(bool? dns) { var m = M(1, 20, 22, 25); m.Dns = dns; return m; }
+
     static void Check(string name, Escena e, params string[] expected)
     {
         var got = e.Done.Select(i => i.Kind + " " + i.Origin + " " + (int)(i.End - i.Start).TotalSeconds + "s" + (i.Truncated ? " cortado" : ""))
@@ -65,6 +67,15 @@ static class PruebasDetector
         var s = new Escena().Ok(50).Add(6, i => M(1, null, null, null));
         s.D.Interrupt(s.Now, false);
         Check("el equipo se suspende en plena caída", s.Ok(50), "caida proveedor 30s cortado");
+        // El DNS se comprueba una de cada tres rondas, y en todas mientras falla.
+        Check("fallo de DNS", new Escena().Add(50, i => N(i % 3 == 0 ? (bool?)true : null)).Add(12, i => N(false)).Add(50, i => N(i < 2 || i % 3 == 0 ? (bool?)true : null)), "dns dns 60s");
+        Check("una consulta DNS perdida no avisa", new Escena().Add(50, i => N(true)).Add(1, i => N(false)).Add(50, i => N(true)));
+        Check("DNS que nunca contesta", new Escena().Add(100, i => N(false)));
+        Check("DNS que parpadea cuenta como uno", new Escena().Add(50, i => N(true)).Add(9, i => N(i == 4)).Add(50, i => N(true)), "dns dns 45s");
+        Check("fallo de DNS que acaba en caída", new Escena().Add(50, i => N(true)).Add(6, i => N(false)).Add(12, i => M(1, null, null, null)).Add(50, i => N(true)), "dns dns 30s", "caida proveedor 60s");
+        Check("latencia alta y luego fallo de DNS", new Escena().Add(50, i => N(true)).Add(30, i => M(1, 300, 310, 320)).Add(12, i => N(false)).Add(50, i => N(true)), "latencia proveedor 150s", "dns dns 60s");
+        Check("router sin ping: ARP solo en las rondas lentas", new Escena().Add(50, i => A(i == 0 ? (double?)9 : null, 20, 22, 25)).Add(60, i => A(12, 300, 310, 320)).Add(50, i => A(null, 20, 22, 25)), "latencia proveedor 300s");
+        Check("router sin ping: ARP solo en la caída", new Escena().Add(50, i => A(i == 0 ? (double?)9 : null, 20, 22, 25)).Add(6, i => A(null, null, null, null)).Add(50, i => A(null, 20, 22, 25)), "caida local 30s");
         Check("caída en curso", new Escena().Ok(50).Add(6, i => M(1, null, null, null)), "abierto caida proveedor");
 
         Console.WriteLine(failures == 0 ? "Todas las pruebas pasan." : failures + " pruebas fallan.");
