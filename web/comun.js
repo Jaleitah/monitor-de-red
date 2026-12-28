@@ -16,10 +16,10 @@ export function mostrarError(id, texto) {
   $(id).hidden = !texto;
 }
 
-export async function pedir(ruta, params = {}, signal, method = 'GET') {
+export async function pedir(ruta, params = {}, signal, method = 'GET', cuerpo) {
   let r;
   try {
-    r = await fetch(`/api/${ruta}?${new URLSearchParams(params)}`, { method, headers: { 'X-Clave': clave }, signal });
+    r = await fetch(`/api/${ruta}?${new URLSearchParams(params)}`, { method, headers: { 'X-Clave': clave }, signal, body: cuerpo && JSON.stringify(cuerpo) });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new Error('La aplicación está detenida. Abre DiagnosticoRed.exe y recarga esta página.');

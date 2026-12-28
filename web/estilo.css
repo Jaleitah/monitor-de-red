@@ -57,6 +57,8 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--serie); outline-offset: 2px; }
 select, input { font: inherit; font-size: 14px; height: 38px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--eje); background: var(--panel); color: var(--tinta); }
 select { max-width: 260px; min-width: 0; }
+textarea { font: inherit; font-size: 14px; width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--eje); background: var(--panel); color: var(--tinta); resize: vertical; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 input { width: 190px; }
 label { color: var(--tinta2); font-size: 14px; }
 .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -142,7 +144,7 @@ main > .error { margin-bottom: 18px; }
 .vacia { position: absolute; inset: 0; display: grid; place-items: center; color: var(--tinta2); font-size: 14px; background: var(--fondo); border-radius: 6px; text-align: center; padding: 12px; }
 .globo { position: absolute; top: 0; pointer-events: none; background: var(--tinta); color: var(--panel); border-radius: 5px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
 
-.desliza { overflow-x: auto; }
+.desliza { position: relative; overflow-x: auto; }
 .separado { margin-top: 22px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 h3 + .desliza { margin-top: 6px; }
@@ -151,6 +153,10 @@ th:last-child, td:last-child { padding-right: 0; }
 tbody tr:last-child td { border-bottom: 0; }
 th { color: var(--tinta2); font-weight: 400; font-size: 13px; padding-top: 4px; }
 .num { text-align: right; }
+td button { min-height: 28px; padding: 0 10px; font-size: 13px; }
+.con-nota td { border-bottom: 0; padding-bottom: 2px; }
+.seguimiento td { white-space: normal; color: var(--tinta2); font-size: 13px; padding-top: 0; overflow-wrap: anywhere; }
+.seguimiento p { max-width: 95ch; white-space: pre-line; }
 summary { cursor: pointer; font-size: 14px; color: var(--tinta2); }
 details table { max-width: 360px; margin-top: 8px; }
 
@@ -161,6 +167,9 @@ details table { max-width: 360px; margin-top: 8px; }
 .puntos { margin: 0; padding: 0; list-style: none; }
 
 dialog { width: min(420px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--linea); border-radius: 10px; background: var(--panel); color: var(--tinta); box-shadow: 0 16px 48px rgb(0 0 0 / .25); }
+dialog.ancho { width: min(640px, calc(100vw - 32px)); }
+dialog .alto { max-height: 260px; overflow: auto; }
+dialog .dos { gap: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog form { display: grid; gap: 14px; }
 dialog input { width: 100%; }
@@ -206,6 +215,9 @@ dialog .acciones { justify-content: flex-end; }
   .lateral, .no-informe, main > .error, .vista:not(#vigilancia) { display: none !important; }
   #vigilancia { display: block !important; }
   .solo-informe { display: block; }
+  tr.solo-informe { display: table-row; }
+  .con-nota, .con-detalle { break-after: avoid; }
+  .con-detalle td { border-bottom: 0; padding-bottom: 2px; }
   .indicadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .panel { border: 0; padding: 0; }
   tr, .indicadores, .grafica { break-inside: avoid; }

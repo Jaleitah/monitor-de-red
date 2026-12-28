@@ -44,7 +44,7 @@
 
   <section class="vista" id="vigilancia" data-vista="vigilancia" aria-labelledby="t-vigilancia">
     <div class="solo-informe">
-      <h1>Informe de disponibilidad de internet</h1>
+      <h1 id="informe-titulo">Informe de disponibilidad de internet</h1>
       <p id="informe-datos"></p>
     </div>
     <div class="titular no-informe">
@@ -75,20 +75,29 @@
           <option value="168">Últimos 7 días</option>
           <option value="720">Últimos 30 días</option>
           <option value="2160">Últimos 90 días</option>
+          <optgroup id="meses" label="Reporte mensual"></optgroup>
         </select>
       </div>
+      <button id="editar-contrato" hidden><svg class="icono"><use href="#i-editar"/></svg>Datos del contrato</button>
     </div>
     <p id="error-accion" class="error" role="alert" hidden></p>
 
     <dl class="indicadores" id="resumen-monitor"></dl>
     <p id="notas-monitor" class="lectura"></p>
 
+    <div class="panel" id="contrato" hidden>
+      <h2>Cumplimiento del contrato</h2>
+      <p id="contrato-veredicto" class="lectura"></p>
+      <dl class="datos" id="contrato-datos"></dl>
+      <p class="nota" id="contrato-nota">El contrato puede calcularlo de otra forma, por ejemplo sin contar los mantenimientos programados.</p>
+    </div>
+
     <div class="panel">
       <h2>Latencia hacia internet <span class="unidad">ms</span></h2>
       <div class="grafica" id="graf-monitor"></div>
       <ul class="leyenda">
         <li><span class="marca" style="background:var(--mal)"></span>Caída del proveedor o sin determinar</li>
-        <li><span class="marca" style="background:var(--aviso)"></span>Latencia alta o pérdida</li>
+        <li><span class="marca" style="background:var(--aviso)"></span>Latencia alta, pérdida o fallo de DNS</li>
         <li><span class="marca" style="background:var(--tinta2)"></span>Corte de la red local o del equipo</li>
         <li><span class="guion"></span>Límite de latencia</li>
       </ul>
@@ -98,7 +107,7 @@
       <h2>Incidentes</h2>
       <p id="sin-incidentes" class="nota"></p>
       <div id="tabla-incidentes" class="desliza" hidden>
-        <table><thead><tr><th>Inicio</th><th>Duración</th><th>Tipo</th><th>Causa probable</th><th class="num">Peor latencia</th><th class="num">Pérdida máxima</th></tr></thead><tbody></tbody></table>
+        <table><thead><tr><th>Inicio</th><th>Duración</th><th>Tipo</th><th>Causa probable</th><th class="num">Peor latencia</th><th class="num">Pérdida máxima</th><th class="no-informe"><span class="oculto">Detalle</span></th></tr></thead><tbody></tbody></table>
       </div>
       <button id="ver-todos" class="no-informe" hidden></button>
     </div>
@@ -197,6 +206,34 @@
       <button type="button" id="dialogo-cancelar">Cancelar</button>
       <button id="dialogo-aceptar" class="principal" value="si"></button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="detalle" class="ancho" aria-labelledby="detalle-titulo">
+  <form id="form-detalle">
+    <h2 id="detalle-titulo"></h2>
+    <p id="detalle-resumen" class="nota"></p>
+    <div id="detalle-ruta" class="desliza alto" tabindex="0" role="region" aria-label="Ruta hasta internet"></div>
+    <h3>Seguimiento con el proveedor</h3>
+    <div class="dos">
+      <div class="campo"><label for="nota-ticket">Número de ticket</label><input id="nota-ticket" maxlength="60" autocomplete="off"></div>
+      <div class="campo"><label for="nota-contacto">Con quién hablaste</label><input id="nota-contacto" maxlength="80" autocomplete="off"></div>
+    </div>
+    <div class="campo"><label for="nota-texto">Qué respondieron u otras notas</label><textarea id="nota-texto" maxlength="1000" rows="4"></textarea></div>
+    <p id="error-detalle" class="error" role="alert" hidden></p>
+    <div class="acciones"><button type="button" data-cerrar>Cancelar</button><button class="principal">Guardar nota</button></div>
+  </form>
+</dialog>
+
+<dialog id="dialogo-contrato" aria-labelledby="titulo-contrato">
+  <form id="form-contrato">
+    <h2 id="titulo-contrato">Datos del contrato</h2>
+    <p class="nota" id="contrato-red"></p>
+    <div class="campo"><label for="contrato-proveedor">Proveedor</label><input id="contrato-proveedor" maxlength="60" autocomplete="off"></div>
+    <div class="campo"><label for="contrato-numero">Número de contrato o servicio</label><input id="contrato-numero" maxlength="60" autocomplete="off"></div>
+    <div class="campo"><label for="contrato-disponibilidad">Disponibilidad prometida al mes (%)</label><input id="contrato-disponibilidad" type="number" min="50" max="100" step="any" placeholder="Ej. 99,5"></div>
+    <p id="error-contrato" class="error" role="alert" hidden></p>
+    <div class="acciones"><button type="button" data-cerrar>Cancelar</button><button class="principal">Guardar</button></div>
   </form>
 </dialog>
 </body>
