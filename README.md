@@ -32,3 +32,7 @@ El panel solo se abre desde el propio equipo, y las mediciones se guardan en la 
 - El test de velocidad gasta muchos datos y frena la conexión mientras dura.
 
 Más detalles en [LEEME.md](LEEME.md).
+
+## Licencia
+
+[MIT](LICENSE): puedes usarlo, modificarlo y compartirlo, conservando el aviso de autoría. Se ofrece sin garantía.
